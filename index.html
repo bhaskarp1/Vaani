@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vaani — Indian Language Translator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Noto+Sans+Devanagari:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: rgba(255,255,255,0.07);
+    --border-active: rgba(255,140,60,0.5);
+    --accent: #ff8c3c;
+    --accent2: #e85d8a;
+    --accent3: #4ecdc4;
+    --text: #f0ede8;
+    --text-dim: #7a7880;
+    --text-muted: #3d3c45;
+    --saffron: #ff9933;
+    --green: #138808;
+    --navy: #000080;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 20%, rgba(255,140,60,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(232,93,138,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 60% 30%, rgba(78,205,196,0.03) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Devanagari pattern in background */
+  body::after {
+    content: 'अ आ इ ई उ ऊ क ख ग घ च छ ज झ ट ठ ड ढ त थ द ध न प फ ब भ म य र ल व श ष स ह';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    font-size: 2rem;
+    color: rgba(255,140,60,0.025);
+    word-spacing: 2rem;
+    line-height: 3.5rem;
+    padding: 2rem;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+    filter: blur(0.5px);
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  /* HEADER */
+  header {
+    padding: 2rem 0 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .logo-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--saffron), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    box-shadow: 0 0 24px rgba(255,153,51,0.3);
+  }
+
+  .logo h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--text) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.02em;
+  }
+
+  .logo span {
+    display: block;
+    font-family: 'Noto Sans', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: var(--text-dim);
+    -webkit-text-fill-color: var(--text-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: -2px;
+  }
+
+  .header-badge {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.4rem 1rem;
+    background: rgba(255,153,51,0.1);
+    border: 1px solid rgba(255,153,51,0.2);
+    border-radius: 100px;
+    font-size: 0.72rem;
+    color: var(--saffron);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .pulse-dot {
+    width: 6px; height: 6px;
+    background: #4ade80;
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* LANGUAGE SELECTOR BAR */
+  .lang-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    margin: 2rem 0 1.5rem;
+  }
+
+  .lang-select-wrapper {
+    display: flex; flex-direction: column; gap: 0.4rem;
+  }
+
+  .lang-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+  }
+
+  .lang-select {
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 0.75rem 2.5rem 0.75rem 1rem;
+    border-radius: 10px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7880' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    width: 100%;
+  }
+
+  .lang-select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(255,140,60,0.1);
+  }
+
+  .swap-btn {
+    width: 46px; height: 46px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim);
+    font-size: 1.1rem;
+    transition: all 0.25s;
+    margin-top: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .swap-btn:hover {
+    background: rgba(255,140,60,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: rotate(180deg);
+  }
+
+  /* TRANSLATE PANELS */
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+
+  .panel.active {
+    border-color: rgba(255,140,60,0.25);
+    box-shadow: 0 0 32px rgba(255,140,60,0.05);
+  }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.85rem 1.1rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .panel-lang-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--text);
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  .panel-lang-script {
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    font-weight: 400;
+  }
+
+  .panel-actions {
+    display: flex; gap: 0.4rem;
+  }
+
+  .icon-btn {
+    width: 30px; height: 30px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    transition: all 0.2s;
+  }
+
+  .icon-btn:hover {
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+    border-color: rgba(255,255,255,0.15);
+  }
+
+  .icon-btn.active {
+    background: rgba(255,140,60,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 200px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    padding: 1.2rem;
+    resize: none;
+    caret-color: var(--accent);
+  }
+
+  textarea::placeholder {
+    color: var(--text-muted);
+  }
+
+  .output-area {
+    min-height: 200px;
+    padding: 1.2rem;
+    font-family: 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--text);
+    position: relative;
+  }
+
+  .output-placeholder {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.9rem;
+  }
+
+  .char-count {
+    padding: 0.5rem 1.2rem;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: right;
+    border-top: 1px solid var(--border);
+    font-family: 'Syne', sans-serif;
+  }
+
+  /* TRANSLATING INDICATOR */
+  .translating-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--saffron), var(--accent2), var(--accent3));
+    background-size: 200%;
+    animation: shimmer 1.5s linear infinite;
+    display: none;
+  }
+
+  .translating-bar.show { display: block; }
+
+  @keyframes shimmer {
+    0% { background-position: 0% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 1.2rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+    font-size: 0.78rem;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .status-left {
+    display: flex; align-items: center; gap: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  .status-indicator {
+    display: flex; align-items: center; gap: 0.4rem;
+    color: #4ade80;
+  }
+
+  .status-indicator.error { color: #f87171; }
+  .status-indicator.loading { color: var(--accent); }
+
+  /* MIC SECTION */
+  .mic-section {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 1.5rem;
+  }
+
+  .mic-btn {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    color: var(--text-dim);
+    transition: all 0.25s;
+    position: relative;
+  }
+
+  .mic-btn:hover {
+    border-color: var(--saffron);
+    color: var(--saffron);
+    background: rgba(255,153,51,0.08);
+  }
+
+  .mic-btn.recording {
+    border-color: #f87171;
+    color: #f87171;
+    background: rgba(248,113,113,0.08);
+    animation: mic-pulse 1s ease-in-out infinite;
+  }
+
+  .mic-btn.recording::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px solid rgba(248,113,113,0.3);
+    animation: mic-ring 1s ease-in-out infinite;
+  }
+
+  @keyframes mic-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  @keyframes mic-ring {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .mic-info {
+    flex: 1;
+  }
+
+  .mic-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text);
+    margin-bottom: 0.3rem;
+  }
+
+  .mic-desc {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .mic-lang-indicator {
+    padding: 0.4rem 0.9rem;
+    background: rgba(255,153,51,0.1);
+    border: 1px solid rgba(255,153,51,0.2);
+    border-radius: 6px;
+    font-size: 0.72rem;
+    color: var(--saffron);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /* QUICK PHRASES */
+  .quick-section {
+    margin-bottom: 2rem;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .quick-chips {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+  }
+
+  .chip {
+    padding: 0.45rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans', sans-serif;
+  }
+
+  .chip:hover {
+    border-color: rgba(255,140,60,0.4);
+    color: var(--text);
+    background: rgba(255,140,60,0.06);
+  }
+
+  /* LANGUAGE GRID */
+  .lang-grid-section {
+    margin-bottom: 2.5rem;
+  }
+
+  .lang-grid {
+    display: flex; flex-wrap: wrap; gap: 0.5rem;
+  }
+
+  .lang-tag {
+    padding: 0.35rem 0.8rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.73rem;
+    color: var(--text-dim);
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .lang-tag:hover {
+    border-color: rgba(78,205,196,0.4);
+    color: var(--accent3);
+  }
+
+  /* COPY TOAST */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(4rem);
+    background: var(--surface2);
+    border: 1px solid rgba(255,140,60,0.3);
+    color: var(--text);
+    padding: 0.65rem 1.3rem;
+    border-radius: 100px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: transform 0.3s ease;
+    z-index: 100;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 1.2rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+  }
+
+  .footer-brand {
+    display: flex; align-items: center; gap: 0.5rem;
+    color: var(--text-dim);
+  }
+
+  /* India flag colors strip */
+  .tricolor {
+    display: flex;
+    height: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+    width: 36px;
+  }
+  .tricolor div {
+    flex: 1;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 700px) {
+    .panels { grid-template-columns: 1fr; }
+    .lang-bar { grid-template-columns: 1fr 40px 1fr; gap: 0.5rem; }
+    .logo h1 { font-size: 1.3rem; }
+    .mic-section { flex-direction: column; text-align: center; }
+  }
+
+  /* Typing animation for output */
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    background: var(--accent);
+    margin-left: 2px;
+    vertical-align: text-bottom;
+    animation: blink 1s ease-in-out infinite;
+  }
+
+  .error-msg {
+    color: #f87171;
+    font-size: 0.85rem;
+    font-style: italic;
+    padding: 0.5rem 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🪔</div>
+      <div>
+        <h1>Vaani</h1>
+        <span>Powered by Sarvam AI</span>
+      </div>
+    </div>
+    <div class="header-badge">
+      <div class="pulse-dot"></div>
+      Live Translation
+    </div>
+  </header>
+
+  <!-- LANGUAGE SELECTOR BAR -->
+  <div class="lang-bar" style="margin-top:2rem;">
+    <div class="lang-select-wrapper">
+      <div class="lang-label">Translate From</div>
+      <select class="lang-select" id="sourceLang">
+        <option value="auto">🔍 Auto Detect</option>
+        <option value="en-IN">🇮🇳 English (India)</option>
+        <option value="hi-IN">हिंदी — Hindi</option>
+        <option value="bn-IN">বাংলা — Bengali</option>
+        <option value="mr-IN">मराठी — Marathi</option>
+        <option value="ta-IN">தமிழ் — Tamil</option>
+        <option value="te-IN">తెలుగు — Telugu</option>
+        <option value="kn-IN">ಕನ್ನಡ — Kannada</option>
+        <option value="ml-IN">മലയാളം — Malayalam</option>
+        <option value="gu-IN">ગુજરાતી — Gujarati</option>
+        <option value="pa-IN">ਪੰਜਾਬੀ — Punjabi</option>
+        <option value="od-IN">ଓଡ଼ିଆ — Odia</option>
+        <option value="ur-IN">اردو — Urdu</option>
+        <option value="sa-IN">संस्कृत — Sanskrit</option>
+        <option value="as-IN">অসমীয়া — Assamese</option>
+        <option value="ne-IN">नेपाली — Nepali</option>
+        <option value="kok-IN">कोंकणी — Konkani</option>
+        <option value="mai-IN">मैथिली — Maithili</option>
+      </select>
+    </div>
+
+    <button class="swap-btn" id="swapBtn" title="Swap languages">⇄</button>
+
+    <div class="lang-select-wrapper">
+      <div class="lang-label">Translate To</div>
+      <select class="lang-select" id="targetLang">
+        <option value="hi-IN">हिंदी — Hindi</option>
+        <option value="en-IN">🇮🇳 English (India)</option>
+        <option value="bn-IN">বাংলা — Bengali</option>
+        <option value="mr-IN">मराठी — Marathi</option>
+        <option value="ta-IN">தமிழ் — Tamil</option>
+        <option value="te-IN">తెలుగు — Telugu</option>
+        <option value="kn-IN">ಕನ್ನಡ — Kannada</option>
+        <option value="ml-IN">മലയാളം — Malayalam</option>
+        <option value="gu-IN">ગુજરાતી — Gujarati</option>
+        <option value="pa-IN">ਪੰਜਾਬੀ — Punjabi</option>
+        <option value="od-IN">ଓଡ଼ିଆ — Odia</option>
+        <option value="ur-IN">اردو — Urdu</option>
+        <option value="sa-IN">संस्कृत — Sanskrit</option>
+        <option value="as-IN">অসমীয়া — Assamese</option>
+        <option value="ne-IN">नेपाली — Nepali</option>
+        <option value="kok-IN">कोंकणी — Konkani</option>
+        <option value="mai-IN">मैथिली — Maithili</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="status-left">
+      <div class="status-indicator" id="statusIndicator">
+        <div class="pulse-dot"></div>
+        <span id="statusText">Ready</span>
+      </div>
+      <span>·</span>
+      <span>Model: sarvam-translate:v1</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.5rem;">
+      <div class="tricolor">
+        <div style="background:#ff9933"></div>
+        <div style="background:#ffffff"></div>
+        <div style="background:#138808"></div>
+      </div>
+      <span style="color:var(--text-dim);">Sarvam AI</span>
+    </div>
+  </div>
+
+  <!-- TRANSLATION PANELS -->
+  <div class="panels">
+    <!-- Source Panel -->
+    <div class="panel" id="sourcePanel">
+      <div class="panel-header">
+        <div class="panel-lang-name">
+          <span id="sourceLangName">Auto Detect</span>
+          <span class="panel-lang-script" id="sourceLangScript"></span>
+        </div>
+        <div class="panel-actions">
+          <button class="icon-btn" id="clearBtn" title="Clear">✕</button>
+          <button class="icon-btn" id="pasteBtn" title="Paste">📋</button>
+        </div>
+      </div>
+      <textarea id="sourceText" placeholder="Type or paste text here to translate...&#10;&#10;Any Indian language or English supported." maxlength="2000"></textarea>
+      <div class="char-count" id="charCount">0 / 2000</div>
+    </div>
+
+    <!-- Output Panel -->
+    <div class="panel" id="outputPanel">
+      <div class="panel-header">
+        <div class="panel-lang-name">
+          <span id="targetLangName">Hindi</span>
+          <span class="panel-lang-script" id="targetLangScript">हिंदी</span>
+        </div>
+        <div class="panel-actions">
+          <button class="icon-btn" id="copyBtn" title="Copy translation">⎘</button>
+          <button class="icon-btn" id="speakBtn" title="Speak (coming soon)" style="opacity:0.4;cursor:not-allowed;">🔊</button>
+        </div>
+      </div>
+      <div class="output-area" id="outputArea">
+        <span class="output-placeholder" id="outputPlaceholder">Translation will appear here...</span>
+      </div>
+      <div class="translating-bar" id="translatingBar"></div>
+    </div>
+  </div>
+
+  <!-- MIC SECTION -->
+  <div class="mic-section">
+    <button class="mic-btn" id="micBtn" title="Click to record and translate speech">
+      🎤
+    </button>
+    <div class="mic-info">
+      <div class="mic-title">Voice Input</div>
+      <div class="mic-desc">Speak in any Indian language and get live translation. Click the mic, speak clearly, then click again to stop.</div>
+    </div>
+    <div>
+      <div class="mic-lang-indicator" id="micLangIndicator">
+        Detects language automatically
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK PHRASES -->
+  <div class="quick-section">
+    <div class="section-title">Quick Phrases</div>
+    <div class="quick-chips">
+      <div class="chip" onclick="setPhrase('Hello, how are you?')">Hello, how are you?</div>
+      <div class="chip" onclick="setPhrase('Thank you very much')">Thank you very much</div>
+      <div class="chip" onclick="setPhrase('Where is the nearest hospital?')">Where is the nearest hospital?</div>
+      <div class="chip" onclick="setPhrase('मुझे मदद चाहिए')">मुझे मदद चाहिए</div>
+      <div class="chip" onclick="setPhrase('आप कैसे हैं?')">आप कैसे हैं?</div>
+      <div class="chip" onclick="setPhrase('यह कितने का है?')">यह कितने का है?</div>
+      <div class="chip" onclick="setPhrase('நன்றி')">நன்றி (Tamil)</div>
+      <div class="chip" onclick="setPhrase('ধন্যবাদ')">ধন্যবাদ (Bengali)</div>
+    </div>
+  </div>
+
+  <!-- LANGUAGE GRID -->
+  <div class="lang-grid-section">
+    <div class="section-title">Supported Languages — Click to set as target</div>
+    <div class="lang-grid" id="langGrid"></div>
+  </div>
+
+  <footer>
+    <div class="footer-brand">
+      <div class="tricolor"><div style="background:#ff9933"></div><div style="background:#ffffff"></div><div style="background:#138808"></div></div>
+      Built with Sarvam AI · Supporting 17+ Indian Languages
+    </div>
+    <div>Vaani Translator · API: sarvam-translate:v1</div>
+  </footer>
+
+</div>
+
+<!-- COPY TOAST -->
+<div class="toast" id="toast">✓ Copied to clipboard</div>
+
+<script>
+  const SARVAM_API_KEY = 'sk_x11od5gi_1SsjgDX6mwX8ZSJmFW2jsN13';
+  const TRANSLATE_URL = 'https://api.sarvam.ai/translate';
+
+  const LANGUAGES = {
+    'auto':   { name: 'Auto Detect',  script: '' },
+    'en-IN':  { name: 'English',      script: 'English' },
+    'hi-IN':  { name: 'Hindi',        script: 'हिंदी' },
+    'bn-IN':  { name: 'Bengali',      script: 'বাংলা' },
+    'mr-IN':  { name: 'Marathi',      script: 'मराठी' },
+    'ta-IN':  { name: 'Tamil',        script: 'தமிழ்' },
+    'te-IN':  { name: 'Telugu',       script: 'తెలుగు' },
+    'kn-IN':  { name: 'Kannada',      script: 'ಕನ್ನಡ' },
+    'ml-IN':  { name: 'Malayalam',    script: 'മലയാളം' },
+    'gu-IN':  { name: 'Gujarati',     script: 'ગુજરાતી' },
+    'pa-IN':  { name: 'Punjabi',      script: 'ਪੰਜਾਬੀ' },
+    'od-IN':  { name: 'Odia',         script: 'ଓଡ଼ିଆ' },
+    'ur-IN':  { name: 'Urdu',         script: 'اردو' },
+    'sa-IN':  { name: 'Sanskrit',     script: 'संस्कृत' },
+    'as-IN':  { name: 'Assamese',     script: 'অসমীয়া' },
+    'ne-IN':  { name: 'Nepali',       script: 'नेपाली' },
+    'kok-IN': { name: 'Konkani',      script: 'कोंकणी' },
+    'mai-IN': { name: 'Maithili',     script: 'मैथिली' },
+  };
+
+  let debounceTimer = null;
+  let lastTranslated = '';
+  let currentTranslation = '';
+  let isRecording = false;
+  let mediaRecorder = null;
+  let audioChunks = [];
+
+  // Build language grid
+  const langGrid = document.getElementById('langGrid');
+  Object.entries(LANGUAGES).forEach(([code, info]) => {
+    if (code === 'auto') return;
+    const tag = document.createElement('div');
+    tag.className = 'lang-tag';
+    tag.textContent = `${info.script || info.name}`;
+    tag.title = info.name;
+    tag.onclick = () => {
+      document.getElementById('targetLang').value = code;
+      updateLangLabels();
+      triggerTranslate();
+    };
+    langGrid.appendChild(tag);
+  });
+
+  function updateLangLabels() {
+    const src = document.getElementById('sourceLang').value;
+    const tgt = document.getElementById('targetLang').value;
+    document.getElementById('sourceLangName').textContent = LANGUAGES[src]?.name || src;
+    document.getElementById('sourceLangScript').textContent = LANGUAGES[src]?.script || '';
+    document.getElementById('targetLangName').textContent = LANGUAGES[tgt]?.name || tgt;
+    document.getElementById('targetLangScript').textContent = LANGUAGES[tgt]?.script || '';
+  }
+
+  function setStatus(type, text) {
+    const ind = document.getElementById('statusIndicator');
+    const txt = document.getElementById('statusText');
+    ind.className = 'status-indicator ' + type;
+    txt.textContent = text;
+  }
+
+  async function translate(text, sourceLang, targetLang) {
+    if (!text.trim()) {
+      document.getElementById('outputArea').innerHTML = '<span class="output-placeholder">Translation will appear here...</span>';
+      return;
+    }
+
+    if (text === lastTranslated) return;
+    lastTranslated = text;
+
+    document.getElementById('translatingBar').classList.add('show');
+    document.getElementById('outputPanel').classList.add('active');
+    setStatus('loading', 'Translating...');
+
+    try {
+      const body = {
+        input: text,
+        source_language_code: sourceLang,
+        target_language_code: targetLang,
+        speaker_gender: 'Male',
+        mode: 'formal',
+        model: 'sarvam-translate:v1',
+        enable_preprocessing: false
+      };
+
+      const res = await fetch(TRANSLATE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'api-subscription-key': SARVAM_API_KEY
+        },
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      }
+
+      const translated = data.translated_text || data.translation || '';
+      currentTranslation = translated;
+
+      // Animate output
+      const outputArea = document.getElementById('outputArea');
+      outputArea.innerHTML = '';
+      let i = 0;
+      const chars = [...translated];
+      const cursor = document.createElement('span');
+      cursor.className = 'cursor';
+      outputArea.appendChild(cursor);
+
+      function typeChar() {
+        if (i < chars.length) {
+          outputArea.insertBefore(document.createTextNode(chars[i]), cursor);
+          i++;
+          const delay = chars[i - 1] === ' ' ? 20 : 15;
+          setTimeout(typeChar, delay);
+        } else {
+          cursor.remove();
+        }
+      }
+      typeChar();
+
+      setStatus('', 'Ready');
+    } catch (err) {
+      currentTranslation = '';
+      document.getElementById('outputArea').innerHTML = `<span class="error-msg">⚠ ${err.message}</span>`;
+      setStatus('error', 'Error');
+    } finally {
+      document.getElementById('translatingBar').classList.remove('show');
+      document.getElementById('outputPanel').classList.remove('active');
+    }
+  }
+
+  function triggerTranslate() {
+    const text = document.getElementById('sourceText').value;
+    const src = document.getElementById('sourceLang').value;
+    const tgt = document.getElementById('targetLang').value;
+    if (src === tgt && src !== 'auto') {
+      document.getElementById('outputArea').innerHTML = '<span class="output-placeholder">Source and target language are the same.</span>';
+      return;
+    }
+    translate(text, src, tgt);
+  }
+
+  // Live typing debounce
+  document.getElementById('sourceText').addEventListener('input', (e) => {
+    const len = e.target.value.length;
+    document.getElementById('charCount').textContent = `${len} / 2000`;
+    document.getElementById('sourcePanel').classList.toggle('active', len > 0);
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => triggerTranslate(), 700);
+  });
+
+  // Lang change
+  document.getElementById('sourceLang').addEventListener('change', () => { updateLangLabels(); lastTranslated = ''; triggerTranslate(); });
+  document.getElementById('targetLang').addEventListener('change', () => { updateLangLabels(); lastTranslated = ''; triggerTranslate(); });
+
+  // Swap
+  document.getElementById('swapBtn').addEventListener('click', () => {
+    const src = document.getElementById('sourceLang');
+    const tgt = document.getElementById('targetLang');
+    if (src.value === 'auto') return;
+    const tmp = src.value;
+    src.value = tgt.value;
+    tgt.value = tmp;
+    // Also swap text
+    const srcText = document.getElementById('sourceText').value;
+    if (currentTranslation) {
+      document.getElementById('sourceText').value = currentTranslation;
+      document.getElementById('charCount').textContent = `${currentTranslation.length} / 2000`;
+    }
+    updateLangLabels();
+    lastTranslated = '';
+    triggerTranslate();
+  });
+
+  // Clear
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    document.getElementById('sourceText').value = '';
+    document.getElementById('charCount').textContent = '0 / 2000';
+    document.getElementById('outputArea').innerHTML = '<span class="output-placeholder">Translation will appear here...</span>';
+    lastTranslated = '';
+    currentTranslation = '';
+  });
+
+  // Paste
+  document.getElementById('pasteBtn').addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      document.getElementById('sourceText').value = text;
+      document.getElementById('charCount').textContent = `${text.length} / 2000`;
+      lastTranslated = '';
+      triggerTranslate();
+    } catch {}
+  });
+
+  // Copy
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    if (!currentTranslation) return;
+    navigator.clipboard.writeText(currentTranslation).then(() => {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+      document.getElementById('copyBtn').classList.add('active');
+      setTimeout(() => document.getElementById('copyBtn').classList.remove('active'), 1500);
+    });
+  });
+
+  // Quick phrases
+  function setPhrase(text) {
+    document.getElementById('sourceText').value = text;
+    document.getElementById('charCount').textContent = `${text.length} / 2000`;
+    lastTranslated = '';
+    triggerTranslate();
+  }
+
+  // MIC — Speech to Text via browser Web Speech API, then translate
+  const micBtn = document.getElementById('micBtn');
+  let recognition = null;
+
+  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'hi-IN'; // default, updates with source lang
+
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      document.getElementById('sourceText').value = transcript;
+      document.getElementById('charCount').textContent = `${transcript.length} / 2000`;
+      if (event.results[event.results.length - 1].isFinal) {
+        lastTranslated = '';
+        triggerTranslate();
+      }
+    };
+
+    recognition.onerror = (e) => {
+      setStatus('error', 'Mic error: ' + e.error);
+      micBtn.classList.remove('recording');
+      isRecording = false;
+    };
+
+    recognition.onend = () => {
+      micBtn.classList.remove('recording');
+      micBtn.title = 'Click to record';
+      isRecording = false;
+      setStatus('', 'Ready');
+    };
+
+    micBtn.addEventListener('click', () => {
+      if (!isRecording) {
+        const srcLang = document.getElementById('sourceLang').value;
+        recognition.lang = srcLang === 'auto' ? 'hi-IN' : srcLang.replace('-IN', '-IN');
+        recognition.start();
+        isRecording = true;
+        micBtn.classList.add('recording');
+        micBtn.title = 'Click to stop recording';
+        setStatus('loading', 'Listening...');
+      } else {
+        recognition.stop();
+      }
+    });
+  } else {
+    micBtn.title = 'Voice input not supported in this browser';
+    micBtn.style.opacity = '0.4';
+    micBtn.style.cursor = 'not-allowed';
+    document.querySelector('.mic-desc').textContent = 'Voice input requires Chrome or Edge browser.';
+  }
+
+  // Update mic lang indicator when source changes
+  document.getElementById('sourceLang').addEventListener('change', () => {
+    const src = document.getElementById('sourceLang').value;
+    document.getElementById('micLangIndicator').textContent =
+      src === 'auto' ? 'Detects language automatically' : `Listening in ${LANGUAGES[src]?.name || src}`;
+    if (recognition) recognition.lang = src === 'auto' ? 'hi-IN' : src;
+  });
+
+  // Init
+  updateLangLabels();
+</script>
+</body>
+</html>
